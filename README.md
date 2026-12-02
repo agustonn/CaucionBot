@@ -227,35 +227,79 @@ Cada orden tiene que superar el mínimo de AR$100.000: con poco capital, el bot 
 
 Cuando confíes en lo que hace, `MODO=auto` y subí `MONTO_MAX`.
 
-### Dejarlo corriendo en un servidor Linux (VPS o Raspberry)
+## Correrlo en la nube, solo, todos los días
+
+Lo más simple y confiable es un servidor Linux chico (una "VPS") prendido todo
+el tiempo. El bot arranca solo de lunes a viernes a las 10:58 (hora de Buenos
+Aires), se saltea feriados y termina a las 17:02.
+
+1. **Creá el servidor:** Ubuntu 24.04, el plan más chico alcanza (el bot solo
+   usa Python y un archivo SQLite). Cualquier proveedor sirve: DigitalOcean,
+   Hetzner, Vultr, Google Cloud, Oracle Cloud, etc.
+2. **Entrá a su consola.** Casi todos tienen un botón "Console" en la web;
+   desde Windows también sirve `ssh root@IP-DEL-SERVIDOR` en PowerShell.
+3. **Instalá con un comando:**
 
 ```bash
-sudo useradd -r -m caucionbot && sudo git clone https://github.com/agustonn/CaucionBot.git /opt/CaucionBot
+curl -fsSL https://raw.githubusercontent.com/agustonn/CaucionBot/claude/financial-bot-auto-deposits-s0dl6k/deploy/instalar.sh | sudo bash
+```
+
+   Instala Python y git, sincroniza el reloj, crea un usuario `caucionbot`,
+   baja el código a `/opt/CaucionBot`, crea el `.env` (con `MODO=auto` y
+   `DRY_RUN=true`) y programa el arranque diario.
+
+4. **Cargá tus claves** (pegá las 4 de PPI, `PPI_SANDBOX=false`, `MONTO_MAX` y
+   Telegram). Guardá con Ctrl+O, Enter y salí con Ctrl+X:
+
+```bash
+sudo nano /opt/CaucionBot/.env
+```
+
+5. **Probá** que el servidor llega a PPI y a Telegram:
+
+```bash
+cd /opt/CaucionBot && sudo -u caucionbot python3 -m caucionbot.main doctor
 ```
 
 ```bash
-sudo cp /opt/CaucionBot/.env.example /opt/CaucionBot/.env && sudo chown -R caucionbot /opt/CaucionBot && sudo chmod 600 /opt/CaucionBot/.env
+cd /opt/CaucionBot && sudo -u caucionbot python3 -m caucionbot.main aviso
 ```
 
-Editá `/opt/CaucionBot/.env` y después:
+6. Cuando quieras que opere de verdad, `DRY_RUN=false` en el `.env`. No hace
+   falta reiniciar nada: lo lee al arrancar cada día.
 
-```bash
-sudo cp /opt/CaucionBot/deploy/caucionbot.service /opt/CaucionBot/deploy/caucionbot.timer /etc/systemd/system/
-```
+**Importante:**
+- **Un solo bot a la vez.** Si queda corriendo también en tu PC, van a colocar
+  los dos.
+- **Telegram es tu único aviso** en la nube: configuralo (ver arriba) y probalo
+  con `aviso`.
+- `MODO=confirmar` necesita consola: en el servidor el bot no arranca con ese
+  modo y te avisa. Usá `MODO=auto` (o `MODO=alerta`).
 
-```bash
-sudo systemctl daemon-reload && sudo systemctl enable --now caucionbot.timer
-```
-
-Logs del día:
+Comandos útiles en el servidor:
 
 ```bash
 journalctl -u caucionbot -f
 ```
 
-En Windows: Programador de tareas, tarea diaria de lunes a viernes a las 10:58
-que ejecute `python -m caucionbot.main run` con la carpeta del repo como
-directorio de inicio (y la PC sin suspenderse hasta las 17:00).
+```bash
+systemctl list-timers caucionbot.timer
+```
+
+```bash
+sudo systemctl start caucionbot
+```
+
+El primero muestra el log en vivo, el segundo la próxima corrida y el tercero
+la arranca ahora sin esperar a las 10:58. Para actualizar el código, volvé a
+correr el instalador: baja la última versión y no toca tu `.env` ni tu historial.
+
+GitHub Actions no sirve para esto: sus horarios se atrasan o se saltean y el
+plan gratis no alcanza para 6 horas por día.
+
+En Windows (si preferís tu PC): Programador de tareas, tarea diaria de lunes a
+viernes a las 10:58 que ejecute `python -m caucionbot.main run` con la carpeta
+del repo como directorio de inicio (y la PC sin suspenderse hasta las 17:02).
 
 ## Lo que ya verificamos contra PPI producción
 
