@@ -47,7 +47,7 @@ if [ ! -f "$DIR/.env" ]; then
   sed -i 's/^MODO=.*/MODO=auto/' "$DIR/.env"
   NUEVO_ENV=1
 fi
-chown -R "$USUARIO:$USUARIO" "$DIR"
+chown -R "$USUARIO:" "$DIR"
 chmod 600 "$DIR/.env"
 
 echo "==> Servicio y horario (lunes a viernes 10:58, hora de Buenos Aires)"
