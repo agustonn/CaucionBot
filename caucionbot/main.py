@@ -2,6 +2,7 @@
 import argparse
 import json
 import logging
+import sys
 import time
 import urllib.error
 from datetime import datetime, timedelta, timezone
@@ -187,10 +188,11 @@ def run(cfg, broker, store, now=ahora, sleep=time.sleep, preguntar=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="caucionbot")
-    ap.add_argument("cmd", choices=["doctor", "probe", "check", "run", "orden"],
+    ap.add_argument("cmd", choices=["doctor", "probe", "check", "run", "orden", "aviso"],
                     help="doctor: diagnóstico de PPI | probe: lo que devuelve el broker | "
                          "check: una evaluación | run: el día completo | "
-                         "orden: coloca UNA caución ahora, pidiendo confirmación")
+                         "orden: coloca UNA caución ahora, pidiendo confirmación | "
+                         "aviso: manda un mensaje de prueba por Telegram")
     ap.add_argument("--monto", type=float, help="orden: pesos a colocar (por defecto MONTO_MIN)")
     ap.add_argument("--budget", action="store_true", help="doctor: pedir también un presupuesto (no confirma)")
     ap.add_argument("-v", "--verbose", action="store_true")
@@ -205,6 +207,17 @@ def main(argv=None):
         doctor(con_budget=a.budget)
         return
     cfg = Config.from_env()
+    if a.cmd == "aviso":
+        if not (cfg.telegram_token and cfg.telegram_chat):
+            raise SystemExit("Faltan TELEGRAM_TOKEN / TELEGRAM_CHAT_ID en el .env")
+        avisar(cfg, "CaucionBot: prueba de aviso OK")
+        print("Enviado. Si no te llegó, revisá el token y el chat id.")
+        return
+    if a.cmd == "run" and cfg.modo == "confirmar" and not cfg.dry_run and not sys.stdin.isatty():
+        # En un servidor nadie puede contestar: el silencio se tomaría como "no" y cortaría el día
+        avisar(cfg, "CaucionBot NO arrancó: MODO=confirmar necesita una consola. "
+                    "En el servidor usá MODO=auto (o MODO=alerta).")
+        raise SystemExit(2)
     broker = crear_broker(cfg)
 
     if a.cmd == "probe":

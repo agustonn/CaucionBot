@@ -5,9 +5,9 @@ After=network-online.target
 
 [Service]
 Type=oneshot
-# Cambiá usuario y ruta
 User=caucionbot
 WorkingDirectory=/opt/CaucionBot
+Environment=PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 -m caucionbot.main run
 # El día de rueda termina antes de las 17:00
 TimeoutStartSec=7h
